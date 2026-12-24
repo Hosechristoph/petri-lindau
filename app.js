@@ -13,7 +13,7 @@ async function get(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),1
 // Bright Sky füllt Lücken mit fernen Stationen (z. B. Hochgratbahn, 1720 m). Wind nur aus Lindau und Umgebung übernehmen.
 function localWind(x,src){
   const ok=k=>{const s=(src||[]).find(s=>s.id===(x.fallback_source_ids?.[k]??x.source_id));return !!s&&(s.observation_type==='forecast'||s.distance<=10000&&Math.abs(s.height-400)<=150)};
-  const y={...x};for(const k of Object.keys(y))if(/^wind_/.test(k)&&!ok(k))y[k]=null;return y}
+  const y={...x,ps:x.fallback_source_ids?.pressure_msl??x.source_id};for(const k of Object.keys(y))if(/^wind_/.test(k)&&!ok(k))y[k]=null;return y}
 async function refresh(){
   if(DEMO){draw();return}
   const n=new Date(),q='lat=47.552&lon=9.69',B='https://api.brightsky.dev/',P='https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/KONSTANZ/W/';
@@ -47,8 +47,8 @@ function calc(){
   let wmax=next.reduce((b,x)=>{const h=wave(x.wind_speed||0,x.wind_direction||0);return h>b?h:b},0);
   if(warned)wmax=Math.max(wmax,wave(peak*.65,wd));
   const wo=c?.wind_speed_10!=null, fw=fut[0], spd=wo?c.wind_speed_10:fw?.wind_speed, dir=wo?c.wind_direction_10:fw?.wind_direction, gust=wo?c.wind_gust_speed_10:fw?.wind_gust_speed;
-  const p0=fc.find(x=>Math.abs(x.t-(n-3*36e5))<=36e5)?.pressure_msl, p1=near?.pressure_msl, dp=p0&&p1?p1-p0:null;
-  const [a,b,up,down]=window_(n), cloud=c?.cloud_cover??near?.cloud_cover, wet=(near?.precipitation||0)>.05;
+  const p1=c?.pressure_msl??near?.pressure_msl, dp=pressureTrend(fc,n);
+  const [a,b,up,down]=window_(n), cloud=c?.cloud_cover??near?.cloud_cover, wet=c?.precipitation_10!=null?c.precipitation_10>0:(near?.precipitation||0)>.05;
   const dusk=Math.abs(n-up)<45*6e4||Math.abs(n-down)<45*6e4||n<up||n>down;
   const light=dusk?'daemmer':(cloud==null||cloud>70||wet)?'trueb':'hell';
   return {n,c,wo,near,fut,fresh,lvl,peak,src,al,wmax,spd,dir,gust,p1,dp,a,b,up,down,cloud,wet,light,g,temp:c?.temperature??near?.temperature};
@@ -69,7 +69,7 @@ function draw(){
   const L=level(), tr=w.dp==null?'':Math.abs(w.dp)<1?'gleichbleibend':w.dp>0?'steigend':'fallend';
   $('fig').innerHTML=[
     [w.spd==null?'–':de(w.spd)+' km/h',`Wind aus ${w.dir==null?'–':wdir(w.dir)}${w.wo?', gemessen '+hm(new Date(w.c.timestamp)):', Vorhersage'}`],
-    [w.fresh?waveTxt(w.wmax):'–','Wellen, geschätzt'],
+    [w.fresh?waveTxt(w.wmax):'–','Wellen bis, nächste 6 Std., geschätzt'],
     [w.p1?Math.round(w.p1)+' hPa':'–','Luftdruck '+tr],
     [w.temp==null?'–':de(w.temp,1)+' °C',w.cloud==null?'Luft':w.wet?'Luft, etwas Regen':w.cloud>70?'Luft, bedeckt':w.cloud>30?'Luft, wolkig':'Luft, sonnig'],
     [L?de(L.cm)+' cm':'–','Pegel Kleiner See'],

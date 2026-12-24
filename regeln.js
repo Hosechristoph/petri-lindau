@@ -17,7 +17,7 @@ const FISH = [
    t:{w:['0–10 m, oft knapp unter der Oberfläche','Schleppblinker, schlanker Wobbler, Perlmuttspange'],f:['0–12 m im Freiwasser','Schleppblinker, schlanker Wobbler'],s:['15–35 m an der Sprungschicht','Schleppblinker am Tiefseeblei oder Downrigger'],h:['5–20 m','Schleppblinker, Wobbler']}, v:'3,5–6 km/h'},
   {id:'saibling', n:'Seesaibling (Rötel)', closed:[11,1,12,31], size:0, limit:5, m:[1,2,2,3,3,2,2,2,2,2,0,0],
    land:'Gefangene Seesaiblinge müssen mitgenommen und sofort ins Fangbuch eingetragen werden.',
-   t:{w:['30–50 m','Kleine Löffel am Tiefseeblei, Hegene'],f:['20–45 m','Kleine Löffel, Perlmutt, Hegene'],s:['30–50 m','Kleine Löffel, Perlmutt'],h:['30–50 m','Kleine Löffel, Hegene']}, v:'2,5–3 km/h'},
+   t:{w:['30–80 m','Kleine Löffel am Tiefseeblei, Hegene'],f:['30–60 m','Kleine Löffel, Perlmutt, Hegene'],s:['30–80 m','Kleine Löffel, Perlmutt'],h:['30–80 m','Kleine Löffel, Hegene']}, v:'2,5–3 km/h'},
   {id:'rebo', n:'Regenbogenforelle', size:0, m:[2,2,3,3,2,1,1,1,2,2,2,2],
    t:{w:['0–8 m','Kleiner Blinker, Spinner'],f:['0–8 m, Bachmündungen','Spinner, kleiner Wobbler'],s:['10–20 m','Kleiner Schleppblinker'],h:['0–10 m','Spinner, kleiner Blinker']}, v:'3–5 km/h'},
   {id:'aal', n:'Aal', size:50, natural:1, m:[0,0,0,1,2,3,3,3,2,1,0,0],
@@ -83,6 +83,7 @@ const RULES=[
  ['Hakenweite vom Boot','Bei mehr als einer Anbissstelle mindestens 6 mm. Ab 2027 gilt das nur vom 31. August bis 1. Mai.'],
  ['Höchstfang pro Tag','30 Barsche, 5 Seesaiblinge und ab 2027 auch 3 Felchen.'],
  ['Felchen','2026 ganzjährig geschont. Ab 2027 offen vom 1. Mai bis 31. August.'],
+ ['Kaulbarsch','Gefangene Kaulbarsche müssen mitgenommen werden.'],
  ['Abstand','Mindestens 25 m zu Netzen, Reusen und Legschnüren.'],
  ['Messen','Ein Maßband oder ein anderes geeignetes Messgerät gehört an Bord.']];
  // Vorschlag aus eigenen Fängen: ähnliche Bedingungen zählen mehr (Jahreszeit, Licht, Sicht, Wind, Luftdruck, Tiefe).
@@ -99,4 +100,12 @@ function advise(catches,id,q){
   const m={};L.forEach(({c,w})=>{const k=[c.b,c.c].map(x=>(x||'').trim()).filter(Boolean).join(', ');if(k&&w>.1){const z=k.toLowerCase();(m[z]??={k,w:0}).w+=w}});
   return {all:L.length,v:est('v'),pb:est('pb'),bait:L.length>=3?Object.values(m).sort((a,b)=>b.w-a.w)[0]?.k:null};
 }
-if(typeof module!=='undefined')module.exports={FISH,isClosed,status,trollBan,window_,wave,fetchKm,gustLevel,bft,season,COL,advise};
+// Luftdruck-Tendenz über 3 h: nur Werte derselben Station vergleichen, sonst entsteht ein Scheinsprung.
+function pressureTrend(fc,n){
+  let best=null;
+  for(const y of fc){if(y.pressure_msl==null||Math.abs(y.t-n)>3*36e5)continue;
+    const x=fc.find(x=>+x.t===y.t-3*36e5&&x.ps===y.ps&&x.pressure_msl!=null);
+    const d=Math.abs(y.t-n)+(y.t>n?36e5:0);if(x&&(!best||d<best.d))best={d,v:y.pressure_msl-x.pressure_msl}}
+  return best?best.v:null;
+}
+if(typeof module!=='undefined')module.exports={pressureTrend,FISH,isClosed,status,trollBan,window_,wave,fetchKm,gustLevel,bft,season,COL,advise};
