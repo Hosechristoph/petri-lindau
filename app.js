@@ -197,5 +197,12 @@ document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(t){locat
 addEventListener('hashchange',tab);
 draw();tab();refresh();
 if(!DEMO){setInterval(refresh,6e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden){draw();refresh()}});
-  navigator.storage?.persist?.();if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
+  navigator.storage?.persist?.();
+  // Neue Fassung beim Öffnen und beim Zurückkehren suchen, dann einmal neu laden (nicht mitten in einer Eingabe).
+  if('serviceWorker' in navigator){const sw=navigator.serviceWorker,had=!!sw.controller;let due=false,done=false;
+    const go=()=>{if(!due||done||/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||''))return;done=true;location.reload()};
+    sw.addEventListener('controllerchange',()=>{if(had){due=true;go()}});document.addEventListener('focusout',()=>setTimeout(go,300));
+    sw.register('sw.js',{updateViaCache:'none'}).then(r=>{const chk=()=>r.update().catch(()=>{});
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden){chk();go()}});
+      $('upd').onclick=async()=>{$('updmsg').textContent='Suche …';try{await r.update();$('updmsg').textContent=r.installing||r.waiting?'Neue Fassung gefunden, wird geladen …':'Du hast die neueste Fassung.'}catch{$('updmsg').textContent='Keine Verbindung. Versuch es später noch einmal.'}}}).catch(()=>{})}}
 }
