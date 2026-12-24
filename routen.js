@@ -10,3 +10,9 @@ const ROUTEN=[
  {id:'ost',n:'Ost: über den Rücken zur Bucht',km:2.9,p:[[47.53279,9.6842],[47.53259,9.68892],[47.53189,9.69433],[47.53259,9.69881],[47.53395,9.7024],[47.53581,9.7022],[47.53883,9.70328],[47.54132,9.70682],[47.54019,9.70987],[47.54165,9.71208]],
   txt:'Start gut 1 km südlich vom Leuchtturm. Nach Osten über den Unterwasser-Rücken, der südöstlich vom Hafen in den See zieht, und dann an der Kante nach Norden vor die Reutiner Bucht. Punkt 10 liegt kurz vor dem Zanderschongebiet, dort umdrehen.'}
 ];
+// Lange Tour: Ost hin und zurück, dann West hin und zurück. p = Linie auf der Karte, weg = gefahrene Reihenfolge.
+{const [W,O]=ROUTEN;W.namen=W.p.map((_,i)=>'W'+(i+1));O.namen=O.p.map((_,i)=>'O'+(i+1));
+ const hz=(r,k)=>[...r[k],...r[k].slice(0,-1).reverse()];
+ ROUTEN.unshift({id:'lang',n:'Lange Tour: Ost und West',km:12.8,ganz:1,p:[...W.p].reverse().concat(O.p),namen:[...W.namen].reverse().concat(O.namen),weg:hz(O,'p').concat(hz(W,'p')),wegNamen:hz(O,'namen').concat(hz(W,'namen')),
+  txt:'Erst Ost hin und zurück, dann West hin und zurück. Nach knapp anderthalb Stunden bist du wieder vor dem Hafen und kannst abbrechen, wenn Wind aufkommt. Fahr den Rückweg mit anderer Tiefe oder anderem Köder.'})}
+if(typeof module!=='undefined')module.exports={KARTE,ROUTEN};
