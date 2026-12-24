@@ -6,13 +6,18 @@ t35:[[[47.55719,9.63817],[47.55652,9.64038],[47.55579,9.64407],[47.55337,9.64948
 schon:[[47.54099,9.71491],[47.54526,9.72264],[47.54315,9.72437],[47.54035,9.7266],[47.53776,9.7282],[47.53474,9.72884],[47.53344,9.72533],[47.53539,9.72341],[47.53733,9.71894]]};
 const ROUTEN=[
  {id:'west',n:'West: Lindau bis vor Reutenen',km:3.5,p:[[47.53305,9.6842],[47.53362,9.68027],[47.53421,9.67486],[47.53488,9.67161],[47.53561,9.66945],[47.53767,9.66728],[47.53993,9.66497],[47.54142,9.6601],[47.54351,9.65794],[47.5464,9.65489],[47.54832,9.65204],[47.55012,9.64751]],
-  txt:'Start gut 1 km südlich vom Leuchtturm. Von dort an der Kante entlang nach Westen, vorbei an Bad Schachen bis vor Reutenen. Die Kante knickt mehrmals, dort besonders aufpassen.'},
+  txt:'Vom Hafen gut 1 km nach Süden, dann an der Kante entlang nach Westen, vorbei an Bad Schachen bis vor Reutenen. Die Kante knickt mehrmals, dort besonders aufpassen.'},
  {id:'ost',n:'Ost: über den Rücken zur Bucht',km:2.9,p:[[47.53279,9.6842],[47.53259,9.68892],[47.53189,9.69433],[47.53259,9.69881],[47.53395,9.7024],[47.53581,9.7022],[47.53883,9.70328],[47.54132,9.70682],[47.54019,9.70987],[47.54165,9.71208]],
-  txt:'Start gut 1 km südlich vom Leuchtturm. Nach Osten über den Unterwasser-Rücken, der südöstlich vom Hafen in den See zieht, und dann an der Kante nach Norden vor die Reutiner Bucht. Punkt 10 liegt kurz vor dem Zanderschongebiet, dort umdrehen.'}
+  txt:'Vom Hafen gut 1 km nach Süden, dann nach Osten über den Unterwasser-Rücken, der südöstlich vom Hafen in den See zieht, und dann an der Kante nach Norden vor die Reutiner Bucht. Punkt 10 liegt kurz vor dem Zanderschongebiet, dort umdrehen.'}
 ];
-// Lange Tour: Ost hin und zurück, dann West hin und zurück. p = Linie auf der Karte, weg = gefahrene Reihenfolge.
-{const [W,O]=ROUTEN;W.namen=W.p.map((_,i)=>'W'+(i+1));O.namen=O.p.map((_,i)=>'O'+(i+1));
- const hz=(r,k)=>[...r[k],...r[k].slice(0,-1).reverse()];
- ROUTEN.unshift({id:'lang',n:'Lange Tour: Ost und West',km:12.8,ganz:1,p:[...W.p].reverse().concat(O.p),namen:[...W.namen].reverse().concat(O.namen),weg:hz(O,'p').concat(hz(W,'p')),wegNamen:hz(O,'namen').concat(hz(W,'namen')),
-  txt:'Erst Ost hin und zurück, dann West hin und zurück. Nach knapp anderthalb Stunden bist du wieder vor dem Hafen und kannst abbrechen, wenn Wind aufkommt. Fahr den Rückweg mit anderer Tiefe oder anderem Köder.'})}
-if(typeof module!=='undefined')module.exports={KARTE,ROUTEN};
+// Alle Touren beginnen und enden am Hafen Lindau. ANFAHRT führt östlich um die Untiefe bei den Seezeichen 64 und 65 zur Kante.
+const ANFAHRT=[[47.54218, 9.68469], [47.54059, 9.68887], [47.53727, 9.68774]],ANKM=1.29;
+// p = Kantenlinie auf der Karte, weg = gefahrene Reihenfolge vom Hafen bis zum Hafen, schlepp = Schleppstrecke in km.
+{const [W,O]=ROUTEN,rad=Math.PI/180;W.namen=W.p.map((_,i)=>'W'+(i+1));O.namen=O.p.map((_,i)=>'O'+(i+1));
+ const hz=(r,k)=>[...r[k],...r[k].slice(0,-1).reverse()],AN=['Lindau','A1','A2'];
+ ROUTEN.unshift({id:'lang',n:'Lange Tour: Ost und West',ganz:1,p:[...W.p].reverse().concat(O.p),namen:[...W.namen].reverse().concat(O.namen),innen:hz(O,'p').concat(hz(W,'p')),innenNamen:hz(O,'namen').concat(hz(W,'namen')),
+  txt:'Vom Hafen gut 1 km nach Süden zur Kante. Erst Ost hin und zurück, dann West hin und zurück und wieder heim. Nach der Ostrunde bist du wieder vor Lindau und kannst abbrechen, wenn Wind aufkommt.'});
+ for(const r of ROUTEN){const w=r.innen||hz(r,'p'),n=r.innenNamen||hz(r,'namen');r.schlepp=0;
+  for(let i=1;i<w.length;i++)r.schlepp+=Math.hypot(w[i][0]-w[i-1][0],(w[i][1]-w[i-1][1])*Math.cos(47.54*rad))*rad*6371;
+  r.weg=[...ANFAHRT,...w,...[...ANFAHRT].reverse()];r.wegNamen=[...AN,...n,...[...AN].reverse()]}}
+if(typeof module!=='undefined')module.exports={KARTE,ROUTEN,ANFAHRT,ANKM};
