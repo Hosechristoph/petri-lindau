@@ -190,7 +190,7 @@ $('say').onclick=()=>{const s=window.speechSynthesis;if(!s)return;if(s.speaking)
   const w=W,L=level(),o=ranked().filter(f=>!isClosed(f,w.n)&&f.m[w.n.getMonth()]>0).slice(0,3).map(f=>f.n.replace(/ \(.*/,''));
   const u=new SpeechSynthesisUtterance(`${$('state').textContent}. ${$('why').textContent.replace('km/h','Kilometer pro Stunde')} ${w.al.map(a=>a.headline_de).join('. ')}. ${L?`Pegel im Kleinen See ${Math.round(L.cm)} Zentimeter.`:''} Aussichtsreich sind ${o.join(', ')}. ${trollBan(w.n)?'Schleppangeln ist gesperrt.':''} ${w.light==='hell'?'Helle Köder nehmen.':'Dunkle Köder nehmen.'}`);
   u.lang='de-DE';s.speak(u)};
-function tab(){const t=['heute','pegel','fische','buch','mehr'].includes(location.hash.slice(1))?location.hash.slice(1):'heute';
+function tab(){const t=['heute','pegel','fische','orte','buch','mehr'].includes(location.hash.slice(1))?location.hash.slice(1):'heute';
   document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   document.querySelector('header').hidden=t!=='heute';scrollTo(0,0);if(t==='pegel')drawLevel()}
 document.querySelector('nav').onclick=e=>{const t=e.target.dataset.t;if(t){location.hash=t;tab()}};
