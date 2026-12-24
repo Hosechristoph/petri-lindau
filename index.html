@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Petri Lindau</title>
+<meta name="claude:search" content="Angel-App für den Bodensee bei Lindau und den Kleinen See: Wind, Böen, geschätzte Wellenhöhe, Pegel mit Tiefen an eigenen Stellen, Schonzeiten und Schonmaße, Köder- und Farbtipps nach Jahreszeit und Wetter sowie ein digitales Fangbuch zum Übertragen.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b4f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Petri Lindau">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--lake:light-dark(#0b4f5c,#07353e);--deep:light-dark(#083c47,#052830);--bg:light-dark(#ffffff,#0a1b1f);--ink:light-dark(#10292e,#e6f1f2);--soft:light-dark(#4a6469,#a3bcc0);--line:light-dark(#cfdcde,#24434a);--field:light-dark(#eef5f5,#10282e);--sig:#ff7a1a;--ok:light-dark(#1b7a4b,#6fd39f);--no:light-dark(#b3261e,#ff9a90);--link:light-dark(#0b5d6c,#7fd3e0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next","Segoe UI",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3,p{margin:0}h2{font-size:24px;line-height:1.15;margin-bottom:10px}h3{font-size:18px;line-height:1.25}
+main,.in{max-width:760px;margin:auto}section{padding:22px 16px 6px}section[hidden]{display:none}
+button,input,select,textarea{font:inherit;color:inherit}a{color:var(--link)}
+button{min-height:44px;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.main{background:var(--sig);border-color:var(--sig);color:#1d0d00;font-weight:700}
+:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:16px}
+label{display:block;font-size:14px;color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin:10px 0}.row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wide{grid-column:1/-1}
+.list>*{border-top:1px solid var(--line);padding:14px 0}.list>*:last-child{border-bottom:1px solid var(--line)}
+.ok{color:var(--ok)}.no{color:var(--no)}b.ok,b.no{font-weight:700}
+.warn{background:light-dark(#fff0e4,#3a2210);border-radius:10px;padding:12px 14px;margin:12px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--lake);color:#fff;overflow:hidden}
+header .in{padding:14px 16px 0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.top b{font-size:17px}.top button{background:#ffffff1f;border-color:#ffffff55;color:#fff}
+#state{font-size:36px;line-height:1.05;margin:16px 0 6px;font-weight:700}
+#why{max-width:56ch;color:#e3f1f3}
+#scene{display:block;width:100%;height:150px;margin-top:4px}
+#bar{display:none;padding:10px 16px;background:var(--sig);color:#1d0d00;font-weight:600}
+#bar.on{display:block}
+</style>
+<div id="bar" role="alert"></div>
+<header><div class="in">
+<div class="top"><span><b>Petri Lindau</b><br><span id="stamp">Lade Daten …</span></span><button id="say">Ansagen</button></div>
+<h1 id="state" aria-live="polite">Wetter wird geladen</h1>
+<p id="why"></p></div>
+<svg id="scene" viewBox="0 0 760 150" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Boot auf dem See, Wellengang nach geschätzter Wellenhöhe"></svg>
+</header>
+<main>
+
+<section id="heute">
+<style>
+.fig{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.fig div{border-top:1px solid var(--line);padding:10px 0}
+.fig b{display:block;font-size:27px;line-height:1.1;font-variant-numeric:tabular-nums}.fig span{font-size:14px;color:var(--soft)}
+#hours{display:grid;gap:5px;margin:10px 0}.h{display:grid;grid-template-columns:48px minmax(0,1fr) 92px;gap:8px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}
+.h i{display:block;height:16px;border-radius:3px;background:var(--link)}.h.l2 i{background:var(--sig)}.h.l3 i{background:var(--no)}
+</style>
+<div class="fig" id="fig"></div>
+<div id="alerts"></div>
+<h2 style="margin-top:24px">Böen in den nächsten Stunden</h2>
+<div id="hours"></div>
+<p class="note">Orange ab 46 km/h (Starkwind), rot ab 62 km/h (Sturm). Die Wellenhöhe ist aus Wind und Anlauflänge vor Lindau geschätzt, nicht gemessen. Verbindlich sind immer die Sturmwarnleuchten: 40 Blitze pro Minute heißt Starkwind, 90 heißt Sturm.</p>
+<h2 style="margin-top:24px">Was heute geht</h2>
+<div id="today" class="list"></div>
+</section>
+
+<section id="pegel" hidden>
+<style>
+.big{font-size:56px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.spot{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#trend{display:block;width:100%;height:130px;margin:14px 0}
+</style>
+<h2>Wasserstand im Kleinen See</h2>
+<p class="big" id="lvl">–</p><p id="lvl2" class="note"></p>
+<svg id="trend"></svg>
+<h2 style="margin-top:18px">Tiefe an deinen Stellen</h2>
+<p>Einmal mit dem Echolot messen und hier eintragen. Danach rechnet die App die Tiefe mit jedem Pegelstand neu aus.</p>
+<div id="spots" class="list" style="margin-top:12px"></div>
+<form id="spotf" class="grid" style="margin-top:14px">
+<label>Stelle<input id="sname" required maxlength="40" placeholder="Einfahrt Kleiner See"></label>
+<label>Gemessene Tiefe jetzt (m)<input id="sdepth" required inputmode="decimal" placeholder="1,40"></label>
+<button class="main wide">Stelle speichern</button></form>
+<label style="margin-top:14px">Tiefgang deines Boots (cm)<input id="draft" inputmode="numeric"></label>
+<p class="note">Schlamm, Seegras und Versandung ändern die Tiefe unabhängig vom Pegel. Deshalb die Stellen ab und zu nachmessen.</p>
+<h3 style="margin-top:18px">Mit dem Pegel Lindau abgleichen</h3>
+<p class="note">Im Kleinen See selbst gibt es keine öffentliche Messstelle, die ich finden konnte. Der nächste amtliche Pegel ist Lindau vom Wasserwirtschaftsamt Kempten. Er lässt sich nicht automatisch auslesen, deshalb rechnet die App live vom Pegel Konstanz um. Wer den Lindauer Wert abliest und einträgt, macht die Umrechnung genauer.</p>
+<p><a href="https://www.gkd.bayern.de/de/seen/wasserstand/bayern/lindau-20001001" target="_blank" rel="noopener">Pegel Lindau beim Gewässerkundlichen Dienst öffnen</a></p>
+<form id="calf" class="grid" style="margin-top:10px"><label>Abgelesener Wert (m ü. NN)<input id="cal" inputmode="decimal" placeholder="394,65" required></label><button style="align-self:end">Abgleichen</button></form>
+<p id="calmsg" class="note" role="status"></p>
+</section>
+
+<section id="fische" hidden>
+<style>
+details.f summary>:nth-child(2n){text-align:right}details.f summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;cursor:pointer;list-style:none;min-height:44px}
+details.f summary::-webkit-details-marker{display:none}.f .sub{font-size:14px;color:var(--soft)}.dots{letter-spacing:2px;color:var(--link);font-size:14px;white-space:nowrap}
+.sw{display:inline-flex;align-items:center;gap:6px;margin:4px 12px 4px 0}.sw i{width:20px;height:20px;border-radius:50%;border:1px solid var(--soft)}
+dl{display:grid;grid-template-columns:86px minmax(0,1fr);gap:6px 10px;margin:12px 0 0}dt{color:var(--soft);font-size:14px}dd{margin:0}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.seg button{padding:6px}.seg [aria-pressed=true]{background:var(--lake);color:#fff;border-color:var(--lake)}
+</style>
+<h2>Fische, Maße und Köder</h2>
+<label style="margin-bottom:6px">Sicht im Wasser heute</label>
+<div class="seg" id="clar"><button data-c="klar">Klar</button><button data-c="mittel">Leicht trüb</button><button data-c="trueb">Trüb</button></div>
+<p class="note" id="light"></p>
+<div id="fishlist" class="list"></div>
+<p class="note">Schonzeiten beginnen und enden am genannten Tag um 12 Uhr. Gemessen wird von der Kopfspitze bis zum Ende der zusammengelegten Schwanzflosse. Köder, Farben und Tiefen sind Erfahrungswerte zum Ausprobieren. Als Köderfisch sind nur Weißfische und Kaulbarsche aus dem Bodensee erlaubt.</p>
+</section>
+
+<section id="buch" hidden>
+<style>
+.c{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}.c.done{opacity:.65}.c .row{margin:4px 0 0;grid-column:1/-1}
+#msg{font-weight:600}#tip .fig b{color:var(--link)}
+</style>
+<h2>Fangbuch</h2>
+<div class="warn"><b>Papier-Fangbuch nicht vergessen:</b> Felchen und Seesaibling müssen sofort nach dem Fang unauslöschlich ins amtliche Fangbuch, alle anderen spätestens vor dem Verlassen des Fangplatzes. Erst zuhause nachtragen reicht dafür nicht.</div>
+<form id="cf" class="grid">
+<label class="wide">Fischart<select id="cfish"></select></label>
+<p id="hint" class="wide" role="status"></p>
+<label>Länge (cm)<input id="clen" inputmode="decimal"></label><label>Gewicht (g)<input id="cwt" inputmode="numeric"></label>
+<label>Stück<input id="cn" inputmode="numeric" value="1"></label><label>Tiefe (m)<input id="cdep" inputmode="decimal"></label>
+<label>Tempo (km/h)<input id="cspd" inputmode="decimal" placeholder="3,8"></label><label>Blei (g)<input id="clead" inputmode="numeric"></label>
+<label>Köder<input id="cbait" maxlength="60"></label><label>Farbe<input id="ccol" maxlength="40"></label>
+<label>Ort<input id="cplace" maxlength="60"></label><label>Zeit (leer = jetzt)<input id="ctime" type="datetime-local"></label>
+<label class="wide">Notiz<input id="cnote" maxlength="160"></label>
+<button class="main wide">Fang speichern</button></form>
+<p id="msg" role="status" style="margin:10px 0"></p>
+<h2 style="margin-top:20px">Vorschlag für heute</h2>
+<div class="grid"><label>Zielfisch<select id="tfish"></select></label><label>Geplante Tiefe (m)<input id="tdep" inputmode="decimal" placeholder="egal"></label></div>
+<div id="tip" aria-live="polite" style="margin:12px 0"></div>
+<div id="best"></div><h2 style="margin-top:22px">Deine Fänge</h2>
+<div class="row"><button id="copy">Offene Fänge kopieren</button><button id="csv">Tabelle kopieren</button></div>
+<div id="catches" class="list"></div>
+</section>
+
+<section id="mehr" hidden>
+<h2>Regeln für Angler</h2>
+<div class="list" id="rules"></div>
+<div id="live" hidden><h2 style="margin-top:24px">App aufs Handy</h2>
+<p>In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.</p></div>
+<h2 style="margin-top:24px">Datensicherung</h2>
+<p>Fänge und Stellen liegen nur auf diesem Gerät. Zum Sichern oder Umziehen den Text kopieren und auf dem anderen Gerät einfügen.</p>
+<div class="row"><button id="bk">Sicherung kopieren</button></div>
+<label>Sicherung einfügen<textarea id="rs" rows="3"></textarea></label><div class="row"><button id="rsb">Einlesen</button></div><p id="bmsg" class="note" role="status"></p>
+<h2 style="margin-top:24px">Quellen</h2>
+<p class="note">Wetter und Warnungen: Deutscher Wetterdienst, Station Lindau, über brightsky.dev. Pegel Konstanz: pegelonline.wsv.de (ungeprüfte Rohdaten). Regeln: <a href="https://www.gesetze-bayern.de/Content/Document/BayBoFiV/true" target="_blank" rel="noopener">Bodenseefischereiverordnung Bayern</a> mit <a href="https://www.verkuendung-bayern.de/gvbl/2026-716/" target="_blank" rel="noopener">Änderung ab 1. Januar 2027</a>. Geprüft am 24.12.2026. Maßgeblich sind der amtliche Text und die Bestimmungen deiner Angelkarte. Vor Baden-Württemberg, Österreich und der Schweiz können andere Regeln gelten.</p>
+</section>
+</main>
+<style>
+nav{position:fixed;inset:auto 0 0 0;background:var(--deep);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav button{background:none;border:0;border-radius:0;color:#cfe3e6;padding:6px 2px;min-height:58px;font-size:14px;border-top:3px solid transparent}
+nav [aria-current=page]{color:#fff;font-weight:700;border-top-color:var(--sig)}
+</style>
+<nav aria-label="Bereiche"><div><button data-t="heute">Heute</button><button data-t="pegel">Pegel</button><button data-t="fische">Fische</button><button data-t="buch">Fangbuch</button><button data-t="mehr">Mehr</button></div></nav>
+<!--DEMO-->
+<script src="regeln.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
