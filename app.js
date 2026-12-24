@@ -7,23 +7,27 @@ const hm=d=>pad(d.getHours())+':'+pad(d.getMinutes()), dm=d=>d.getDate()+'.'+(d.
 const mem={}, load=(k,f)=>{try{const v=localStorage.getItem('petri.'+k);return v?JSON.parse(v):mem[k]??f}catch{return mem[k]??f}};
 const save=(k,v)=>{mem[k]=v;try{localStorage.setItem('petri.'+k,JSON.stringify(v));return true}catch{return false}};
 const ZERO=391.89;
-let D=DEMO?DEMO.data:load('cache',{}), catches=load('catches',[]), spots=load('spots',[]), set=load('set',{draft:70,clar:'klar',off:0}), W=null;
+let D=DEMO?DEMO.data:load('cache2',{}), catches=load('catches',[]), spots=load('spots',[]), set=load('set',{draft:70,clar:'klar',off:0}), W=null;
 
 async function get(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(t)}}
+// Bright Sky füllt Lücken mit fernen Stationen (z. B. Hochgratbahn, 1720 m). Wind nur aus Lindau und Umgebung übernehmen.
+function localWind(x,src){
+  const ok=k=>{const s=(src||[]).find(s=>s.id===(x.fallback_source_ids?.[k]??x.source_id));return !!s&&(s.observation_type==='forecast'||s.distance<=10000&&Math.abs(s.height-400)<=150)};
+  const y={...x};for(const k of Object.keys(y))if(/^wind_/.test(k)&&!ok(k))y[k]=null;return y}
 async function refresh(){
   if(DEMO){draw();return}
   const n=new Date(),q='lat=47.552&lon=9.69',B='https://api.brightsky.dev/',P='https://www.pegelonline.wsv.de/webservices/rest-api/v2/stations/KONSTANZ/W/';
   const iso=h=>encodeURIComponent(new Date(+n+h*36e5).toISOString());
   const r=await Promise.allSettled([get(B+'current_weather?'+q),get(`${B}weather?${q}&date=${iso(-6)}&last_date=${iso(36)}`),get(B+'alerts?'+q),get(P+'measurements.json?start=P7D')]);
   const ok=i=>r[i].status==='fulfilled';
-  if(ok(0)){D.cur=r[0].value.weather;D.station=r[0].value.sources?.find(s=>s.id===D.cur.source_id)?.station_name}
-  if(ok(1)){D.fc=r[1].value.weather;D.fcAt=+n}
+  if(ok(0)){D.cur=localWind(r[0].value.weather,r[0].value.sources);D.station=r[0].value.sources?.find(s=>s.id===D.cur.source_id)?.station_name}
+  if(ok(1)){D.fc=r[1].value.weather.map(x=>localWind(x,r[1].value.sources));D.fcAt=+n}
   if(ok(2)){D.al=r[2].value.alerts;D.alAt=+n}
   if(ok(3)&&r[3].value.length){const v=r[3].value;D.lv=v.filter((_,i)=>i%8===0||i===v.length-1).map(x=>[+new Date(x.timestamp),x.value])}
-  save('cache',D);draw();
+  save('cache2',D);draw();
 }
 function calc(){
-  const n=now(),fc=(D.fc||[]).map(x=>({...x,t:new Date(x.timestamp)})),fut=fc.filter(x=>x.t>=+n-36e5&&x.t<=+n+12*36e5);
+  const n=now(),fc=(D.fc||[]).map(x=>({...x,t:new Date(x.timestamp)})),fut=fc.filter(x=>x.wind_speed!=null&&x.t>=+n-36e5&&x.t<=+n+12*36e5);
   const c=D.cur&&n-new Date(D.cur.timestamp)<2.5*36e5?D.cur:null, near=fc.reduce((b,x)=>!b||Math.abs(x.t-n)<Math.abs(b.t-n)?x:b,null);
   const fresh=fut.length>=3&&(DEMO||n-D.fcAt<6*36e5);
   const g=x=>x.wind_gust_speed??(x.wind_speed==null?0:x.wind_speed*1.5);
@@ -42,12 +46,12 @@ function calc(){
   });
   let wmax=next.reduce((b,x)=>{const h=wave(x.wind_speed||0,x.wind_direction||0);return h>b?h:b},0);
   if(warned)wmax=Math.max(wmax,wave(peak*.65,wd));
-  const spd=c?.wind_speed_10??near?.wind_speed, dir=c?.wind_direction_10??near?.wind_direction, gust=c?.wind_gust_speed_10??near?.wind_gust_speed;
+  const wo=c?.wind_speed_10!=null, fw=fut[0], spd=wo?c.wind_speed_10:fw?.wind_speed, dir=wo?c.wind_direction_10:fw?.wind_direction, gust=wo?c.wind_gust_speed_10:fw?.wind_gust_speed;
   const p0=fc.find(x=>Math.abs(x.t-(n-3*36e5))<=36e5)?.pressure_msl, p1=near?.pressure_msl, dp=p0&&p1?p1-p0:null;
   const [a,b,up,down]=window_(n), cloud=c?.cloud_cover??near?.cloud_cover, wet=(near?.precipitation||0)>.05;
   const dusk=Math.abs(n-up)<45*6e4||Math.abs(n-down)<45*6e4||n<up||n>down;
   const light=dusk?'daemmer':(cloud==null||cloud>70||wet)?'trueb':'hell';
-  return {n,c,near,fut,fresh,lvl,peak,src,al,wmax,spd,dir,gust,p1,dp,a,b,up,down,cloud,wet,light,g,temp:c?.temperature??near?.temperature};
+  return {n,c,wo,near,fut,fresh,lvl,peak,src,al,wmax,spd,dir,gust,p1,dp,a,b,up,down,cloud,wet,light,g,temp:c?.temperature??near?.temperature};
 }
 const TITLES=['Ruhig auf dem See','Frischer Wind','Starkwind möglich','Sturmgefahr, nicht rausfahren'];
 function draw(){
@@ -64,7 +68,7 @@ function draw(){
   scene(w.fresh?w.wmax:0);
   const L=level(), tr=w.dp==null?'':Math.abs(w.dp)<1?'gleichbleibend':w.dp>0?'steigend':'fallend';
   $('fig').innerHTML=[
-    [w.spd==null?'–':de(w.spd)+' km/h',`Wind aus ${w.dir==null?'–':wdir(w.dir)}${w.c?', gemessen '+hm(new Date(w.c.timestamp)):', Vorhersage'}`],
+    [w.spd==null?'–':de(w.spd)+' km/h',`Wind aus ${w.dir==null?'–':wdir(w.dir)}${w.wo?', gemessen '+hm(new Date(w.c.timestamp)):', Vorhersage'}`],
     [w.fresh?waveTxt(w.wmax):'–','Wellen, geschätzt'],
     [w.p1?Math.round(w.p1)+' hPa':'–','Luftdruck '+tr],
     [w.temp==null?'–':de(w.temp,1)+' °C',w.cloud==null?'Luft':w.wet?'Luft, etwas Regen':w.cloud>70?'Luft, bedeckt':w.cloud>30?'Luft, wolkig':'Luft, sonnig'],
